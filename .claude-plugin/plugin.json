@@ -1,0 +1,9 @@
+{
+  "name": "review-pages",
+  "version": "0.1.0",
+  "description": "A local review board with every page a branch changed, live inside your running app, next to the agent's audit of each one.",
+  "author": { "name": "Mario Alvarez Navarro", "url": "https://github.com/marioalna" },
+  "repository": "https://github.com/marioalna/review-pages",
+  "license": "MIT",
+  "keywords": ["review", "ui", "frontend", "qa"]
+}

@@ -1,0 +1,40 @@
+{
+  "base_ref": "origin/main",
+  "start": "bin/rails server -p 3000",
+  "health_url": "http://localhost:3000/up",
+  "serve_dir": "public/_review",
+  "serve_path": "_review",
+  "work_dir": "tmp/review",
+  "state_port": 4177,
+  "pages_command": "bin/rails runner <skill folder>/scripts/pages_rails.rb",
+  "judge": "rules",
+  "ui_rules": [
+    "docs/ui/README.md"
+  ],
+  "sites": [
+    {
+      "key": "acme",
+      "url": "http://acme.localhost:3000",
+      "login": {
+        "email": "admin@example.com",
+        "password": "seed-password"
+      },
+      "record_scope": {
+        "account_id": 1
+      },
+      "sample_ids": {
+        "admin/reports#show:id": 12
+      }
+    }
+  ],
+  "rails": {
+    "scope": "^billing/",
+    "models": {
+      "billing/plans": "SubscriptionPlan"
+    },
+    "keep_locale_paths": false
+  },
+  "notes": [
+    "Enable the billing feature flag on the test account before a review."
+  ]
+}

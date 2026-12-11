@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review board</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f4f4f1; --panel: #ffffff; --ink: #1c1d22; --muted: #666a73; --line: #dedfd9;
+    --accent: #3b3fd8; --ok: #1f8a4c; --warn: #b7791f; --bad: #c53030; --soft: #eeeefc;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-columns: 290px 1fr 340px; background: var(--bg); color: var(--ink); }
+  body.no-side { grid-template-columns: 290px 1fr 0; }
+  body.no-side aside.notes { display: none; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button.on { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+
+  nav.pages { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--panel); }
+  nav.pages header { padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+  nav.pages h1 { font-size: 15px; margin: 0 0 2px; }
+  .meta { color: var(--muted); font-size: 12px; }
+  #filter { width: 100%; margin-top: 10px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .chips button { padding: 2px 8px; font-size: 12px; border-radius: 999px; }
+  #list { overflow: auto; flex: 1; padding: 6px 0 20px; }
+  .group { padding: 12px 14px 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .item { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 0; padding: 6px 14px; background: none; }
+  .item:hover { background: var(--bg); }
+  .pin { cursor: pointer; opacity: 0; font-size: 13px; padding: 0 2px; color: var(--muted); }
+  .item:hover .pin, .pin.on { opacity: 1; }
+  .pin.on { color: var(--accent); }
+  .item.current { background: var(--soft); box-shadow: inset 3px 0 var(--accent); }
+  .item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .path { display: block; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .badges { display: flex; gap: 4px; font-size: 11px; }
+  #done-body { list-style: none; margin: 0 0 18px; padding: 0; }
+  #done-body li { position: relative; padding: 6px 0 6px 22px; font-size: 13px; border-bottom: 1px solid var(--line, #e6e6e1); }
+  #done-body li::before { content: "✓"; position: absolute; left: 2px; color: var(--ok); font-weight: 700; }
+  #done-body small { display: block; color: var(--muted); font-size: 11px; }
+  .badge { padding: 0 6px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+  .badge.find { background: #fdecec; color: var(--bad); }
+  .badge.note { background: var(--soft); color: var(--accent); }
+  .badge.changed { background: #fff3d6; color: var(--warn); }
+  .badge.seen { background: #e6f4ec; color: var(--ok); }
+
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .bar .where { flex: 1; min-width: 0; }
+  .bar .where strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar .where a { color: var(--muted); font-size: 12px; text-decoration: none; }
+  .bar .where a:hover { text-decoration: underline; }
+  #banner { display: none; padding: 8px 12px; background: #fff7e0; border-bottom: 1px solid #ecd9a0; }
+  #banner.show { display: flex; gap: 10px; align-items: center; }
+  .stage { flex: 1; min-height: 0; display: flex; justify-content: center; background: #d9dad5; overflow: auto; }
+  .stage { position: relative; }
+  #before-view { position: absolute; inset: 0; overflow: auto; background: #fff; opacity: 0; pointer-events: none; transition: opacity .18s ease; }
+  #before-view.on { opacity: 1; pointer-events: auto; }
+  #before-view img { max-width: 100%; display: block; margin: 0 auto; }
+  #grid { position: absolute; inset: 0; overflow: auto; background: #d9dad5; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-content: start; grid-auto-rows: max-content; }
+  #grid[hidden] { display: none; }
+  .tile { background: #fff; border: 1px solid var(--line, #e6e6e1); border-radius: 8px; overflow: hidden; padding: 0; text-align: left; display: block; }
+  .tile.current { outline: 2px solid var(--accent); }
+  .tile .shot { display: block; position: relative; width: 100%; overflow: hidden; background: #fff; }
+  .tile iframe, .tile img { position: absolute; top: 0; left: 0; transform-origin: top left; pointer-events: none; border: 0; }
+  .tile img { width: 100%; }
+  .tile .cap { display: block; padding: 6px 10px; font-size: 12px; border-top: 1px solid var(--line, #e6e6e1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stage.fit { overflow: hidden; }
+  .stage.fit iframe { position: absolute; top: 0; transform-origin: top left; }
+  #before-tag { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; padding: 5px 12px; font-size: 12px; background: #fff4d6; color: #5c4400; border: 1px solid #e0c36a; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .18s ease; }
+  #before-view.on + #before-tag { opacity: 1; }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; margin: 0; min-width: 62px; }
+  .seg button:first-child { border-radius: 8px 0 0 8px; }
+  .seg button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+  .seg button.on { position: relative; }
+  .seg button:disabled { opacity: .45; cursor: default; }
+  @media (prefers-reduced-motion: reduce) { #before-view { transition: none; } }
+  iframe { border: 0; background: #fff; width: 100%; height: 100%; }
+  .stage.w768 iframe { width: 768px; } .stage.w390 iframe { width: 390px; }
+
+  aside.notes { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); }
+  aside.notes section { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  aside.notes h2 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  #findings { overflow: auto; flex: 1; }
+  #findings ul { margin: 0; padding: 0; list-style: none; }
+  #findings li { padding: 6px 0 6px 12px; border-left: 3px solid var(--line); margin-bottom: 8px; }
+  #findings li.high { border-color: var(--bad); } #findings li.medium { border-color: var(--warn); }
+  #findings li.off { opacity: .45; text-decoration: line-through; }
+  #findings li label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+  #findings li input { margin-top: 3px; }
+  #findings li small { color: var(--muted); display: block; margin-top: 2px; word-break: break-all; }
+  #findings .empty { color: var(--muted); }
+  #note { width: 100%; min-height: 130px; resize: vertical; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+  #copied { color: var(--ok); font-size: 12px; }
+</style>
+</head>
+<body>
+<nav class="pages" data-t-aria="pages">
+  <header>
+    <h1 data-t="board"></h1>
+    <div class="meta" id="meta"></div>
+    <input id="filter" type="search" data-t-placeholder="filter" data-t-aria="filter">
+    <div class="chips" id="chips"></div>
+  </header>
+  <div id="list"></div>
+</nav>
+
+<main>
+  <div class="bar">
+    <button id="prev" data-t-title="prev">↑</button>
+    <button id="next" data-t-title="next">↓</button>
+    <div class="where"><strong id="title" data-t="pick"></strong><a id="open" target="_blank" rel="noopener"></a></div>
+    <div class="seg" role="group" data-t-aria="version"><button id="before" data-t="before"></button><button id="now" class="on" data-t="now" data-t-title="nowTitle"></button></div>
+    <button data-w="" class="on" data-t="desktop"></button>
+    <button data-w="w768" data-t="tablet"></button>
+    <button data-w="w390" data-t="mobile"></button>
+    <button id="reload" data-t="reload" data-t-title="reloadTitle"></button>
+    <button id="grid-toggle" data-t="grid" data-t-title="gridTitle"></button>
+    <button id="toggle-side" data-t="notes" data-t-title="notesTitle"></button>
+  </div>
+  <div id="banner"><span id="banner-text"></span><button id="login" data-t="login"></button></div>
+  <div class="stage" id="stage"><iframe id="frame" data-t-title="frame"></iframe><div id="before-view"><img id="before-img" data-t-alt="beforeAlt"></div><p id="before-tag" data-t="beforeTag"></p><div id="grid" hidden></div></div>
+</main>
+
+<aside class="notes">
+  <section id="findings"><div id="done-block" hidden><h2 data-t="done"></h2><p class="meta" style="margin:-4px 0 10px" data-t="doneHelp"></p><ul id="done-body"></ul></div><h2 data-t="pending"></h2><p class="meta" style="margin:-4px 0 10px" data-t="pendingHelp"></p><div id="findings-body"></div></section>
+  <section>
+    <h2 data-t="yourNote"></h2>
+    <textarea id="note" data-t-placeholder="notePlaceholder"></textarea>
+    <div class="row">
+      <button id="seen"></button>
+      <button id="copy" data-t="copy"></button>
+      <span id="copied"></span>
+    </div>
+    <p class="meta" id="disk" data-t="copyHelp"></p>
+  </section>
+</aside>
+
+<script src="data.js"></script>
+<script>
+const T = {
+    board: "Review board", pages: "Pages", filter: "Filter pages", prev: "Previous (Alt + ↑)", next: "Next (Alt + ↓)", pick: "Pick a page",
+    version: "Version", before: "Before", now: "Now", beforeTitle: "How it looked when the review started (Alt + A)", noBefore: "This page did not exist when the review started", nowTitle: "How it looks now (Alt + A)",
+    desktop: "Desktop", tablet: "Tablet", mobile: "Mobile", reload: "Reload", reloadTitle: "Reload the page", grid: "Grid", gridTitle: "See the pages as thumbnails (Alt + G)", notes: "Notes", notesTitle: "Show or hide the notes",
+    login: "Sign in with the test account", frame: "Page under review", beforeAlt: "The page before the changes", beforeTag: "Screenshot of how it looked at the start",
+    done: "Already applied", doneHelp: "What has changed since \"Before\".", pending: "Pending: proposed changes", pendingHelp: "Not done yet. Switch off what you do not want.",
+    yourNote: "Your note for this page", notePlaceholder: "What is wrong or what you would change. Saved automatically.", markSeen: "Mark as seen", unmarkSeen: "Remove \"seen\"", copy: "Copy all notes",
+    copyHelp: "\"Copy all notes\" leaves them ready to paste into the chat.", saved: "Saved to disk: the agent reads it from there.", notSaved: "Could not save to disk. Use \"Copy all notes\".",
+    nPages: n => `${n} pages`, modes: { all: "all", pinned: "pinned", changed: "changed", todo: "not seen", notes: "with notes", issues: "with issues" },
+    pinnedGroup: "Pinned", unchecked: "Not checked", pendingCount: "Pending proposals", changed: "changed", changedTitle: "Changed since the review started", note: "note", seen: "seen", unpin: "Unpin", pin: "Pin to the top",
+    round: n => `Round ${n}`, nothing: "Nothing pending on this page.", switchOff: "Switch off so this change is not made",
+    noSession: "You are not signed in.", manualLogin: "You are not signed in. Sign in inside the page below; the board carries on by itself.",
+    bigSelect: (n, name) => `Select with ${n} options: ${name}`, missing: name => `No sample record for :${name}`, error: code => `Error ${code}`, redirects: to => `Redirects to ${to}`, ok: "Loads fine", down: msg => `No response: ${msg}`,
+    blocked: "The app forbids showing this page in a frame (X-Frame-Options or CSP)",
+    notesHeader: (branch, site) => `Review notes (${branch}, ${site}):`, dont: "DO NOT DO", noNotes: "No notes yet.", copied: n => `${n} notes copied.`
+};
+const R = window.REVIEW;
+[["t", (e, v) => e.textContent = v], ["tTitle", (e, v) => e.title = v], ["tPlaceholder", (e, v) => e.placeholder = v], ["tAria", (e, v) => e.setAttribute("aria-label", v)], ["tAlt", (e, v) => e.alt = v]]
+  .forEach(([attr, apply]) => document.querySelectorAll(`[data-${attr.replace(/[A-Z]/g, c => "-" + c.toLowerCase())}]`).forEach(e => apply(e, T[e.dataset[attr]])));
+const SEVERITY = { alta: "high", media: "medium", baja: "low" };
+const site = R.sites[location.host] || Object.values(R.sites)[0];
+const sub = site.key;
+const account = site;
+const pages = site.pages;
+const storeKey = `review:${R.branch}:${sub}`;
+let store = JSON.parse(localStorage.getItem(storeKey) || "{}");
+const $ = id => document.getElementById(id);
+const frame = $("frame");
+let current = -1, mode = "all", waitingLogin = false;
+
+const key = p => p.key;
+const findingsOf = p => (R.findings || {})[key(p)] || [];
+const doneOf = p => (R.done || {})[key(p)] || [];
+const isChanged = p => doneOf(p).length > 0 || (R.changed || []).includes(key(p));
+const state = p => store[key(p)] || (store[key(p)] = {});
+const fid = (p, f) => f.text;
+const isOff = (p, f) => (state(p).off || []).includes(fid(p, f));
+function exported() {
+  const out = { branch: R.branch, site: sub, saved_at: new Date().toISOString(), pages: [] };
+  pages.forEach(p => {
+    const s = state(p), off = findingsOf(p).filter(f => isOff(p, f)).map(f => f.text);
+    if (s.note || off.length || isPinned(p)) out.pages.push({ page: key(p), path: p.path, note: s.note || "", rejected_findings: off, pinned: isPinned(p) });
+  });
+  return out;
+}
+function save() {
+  localStorage.setItem(storeKey, JSON.stringify(store));
+  if (!R.stateUrl) return;
+  fetch(R.stateUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ["store:" + sub]: store, [sub]: exported() }) })
+    .then(r => $("disk").textContent = r.ok ? T.saved : T.notSaved)
+    .catch(() => $("disk").textContent = T.notSaved);
+}
+const groupOf = p => p.group || "general";
+const shown = p => p.path.replace(/^(\.\.\/)+/, "/");
+const labelOf = p => p.title || p.label || shown(p);
+
+$("meta").textContent = `${R.branch} · ${sub} · ${T.nPages(pages.length)}`;
+
+function visible(p) {
+  const text = $("filter").value.toLowerCase();
+  if (text && !(labelOf(p) + p.path).toLowerCase().includes(text)) return false;
+  if (mode === "pinned") return isPinned(p);
+  if (mode === "changed") return isChanged(p);
+  if (mode === "todo") return !state(p).seen;
+  if (mode === "notes") return !!state(p).note;
+  if (mode === "issues") return p.health && p.health.level !== "ok";
+  return true;
+}
+
+function renderChips() {
+  $("chips").innerHTML = "";
+  Object.keys(T.modes).forEach(name => {
+    const b = document.createElement("button");
+    b.textContent = T.modes[name]; b.className = mode === name ? "on" : "";
+    b.onclick = () => { mode = name; renderChips(); renderList(); if (!$("grid").hidden) renderGrid(); };
+    $("chips").append(b);
+  });
+}
+
+const isPinned = p => state(p).pin ?? (R.focus || []).includes(key(p));
+const order = () => { const all = pages.map((p, i) => i); return [...all.filter(i => isPinned(pages[i])), ...all.filter(i => !isPinned(pages[i]))]; };
+function badge(kind, text, title) {
+  const b = document.createElement("span"); b.className = "badge " + kind; b.textContent = text; if (title) b.title = title; return b;
+}
+function renderList() {
+  const list = $("list"); list.innerHTML = ""; let group = null;
+  order().forEach(i => {
+    const p = pages[i];
+    if (!visible(p)) return;
+    const title = isPinned(p) ? T.pinnedGroup : groupOf(p);
+    if (title !== group) { group = title; const g = document.createElement("div"); g.className = "group"; g.textContent = group; list.append(g); }
+    const b = document.createElement("button");
+    b.className = "item" + (i === current ? " current" : "");
+    const h = p.health || {};
+    const n = findingsOf(p).filter(f => !isOff(p, f)).length, s = state(p);
+    b.innerHTML = `<span class="dot"></span><span class="name"><span></span><span class="path"></span></span><span class="badges"></span>`;
+    b.querySelector(".dot").className = "dot " + (h.level || ""); b.querySelector(".dot").title = h.text || T.unchecked;
+    b.querySelector(".name span").textContent = labelOf(p);
+    b.querySelector(".path").textContent = shown(p);
+    const badges = b.querySelector(".badges");
+    if (n) badges.append(badge("find", n, T.pendingCount));
+    if (isChanged(p)) badges.append(badge("changed", T.changed, T.changedTitle));
+    if (s.note) badges.append(badge("note", T.note));
+    if (s.seen) badges.append(badge("seen", T.seen));
+    const pin = document.createElement("span"); pin.className = "pin" + (isPinned(p) ? " on" : ""); pin.title = isPinned(p) ? T.unpin : T.pin; pin.textContent = isPinned(p) ? "★" : "☆";
+    pin.onclick = e => { e.stopPropagation(); s.pin = !isPinned(p); save(); renderList(); };
+    badges.append(pin);
+    b.onclick = () => show(i);
+    list.append(b);
+  });
+}
+
+function renderSide() {
+  const p = pages[current]; if (!p) return;
+  const body = $("findings-body"); body.innerHTML = "";
+  const done = doneOf(p); $("done-block").hidden = !done.length; $("done-body").innerHTML = "";
+  done.forEach(d => { const li = document.createElement("li"); li.textContent = d.text; if (d.round) { const sm = document.createElement("small"); sm.textContent = T.round(d.round); li.append(sm); } $("done-body").append(li); });
+  const items = [...(p.health && p.health.level !== "ok" ? [{ sev: "high", text: p.health.text }] : []), ...(p.auto || []), ...findingsOf(p)];
+  if (!items.length) { const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = T.nothing; body.append(empty); }
+  else {
+    const ul = document.createElement("ul");
+    items.forEach(f => {
+      const li = document.createElement("li"); li.className = SEVERITY[f.sev] || f.sev || "";
+      const mine = findingsOf(p).includes(f);
+      if (mine) {
+        const label = document.createElement("label"), box = document.createElement("input"), span = document.createElement("span");
+        box.type = "checkbox"; box.checked = !isOff(p, f); box.title = T.switchOff;
+        li.classList.toggle("off", !box.checked);
+        box.onchange = () => { const s = state(p); s.off = (s.off || []).filter(x => x !== fid(p, f)); if (!box.checked) s.off.push(fid(p, f)); li.classList.toggle("off", !box.checked); save(); renderList(); };
+        span.textContent = f.text; label.append(box, span); li.append(label);
+      } else { li.textContent = f.text; }
+      if (f.where) { const sm = document.createElement("small"); sm.textContent = f.where; li.append(sm); }
+      ul.append(li);
+    });
+    body.append(ul);
+  }
+  $("note").value = state(p).note || "";
+  $("seen").textContent = state(p).seen ? T.unmarkSeen : T.markSeen;
+  $("seen").className = state(p).seen ? "on" : "";
+}
+$("seen").textContent = T.markSeen;
+
+const beforeOf = p => (site.before || []).includes(p.key) ? `before/${sub}/${p.key.replace(/[^a-z0-9]+/gi, "_")}.jpg` : null;
+let showingBefore = false;
+let wantBefore = false;
+function setBefore(on) {
+  const src = pages[current] && beforeOf(pages[current]);
+  wantBefore = Boolean(on);
+  showingBefore = Boolean(on && src);
+  $("before").disabled = !src;
+  $("before").title = src ? T.beforeTitle : T.noBefore;
+  $("before").classList.toggle("on", showingBefore);
+  $("now").classList.toggle("on", !showingBefore);
+  const img = $("before-img");
+  if (src && !img.src.endsWith(src)) { $("before-view").scrollTop = 0; img.src = src; }
+  if (!src) img.removeAttribute("src");
+  const reveal = () => $("before-view").classList.toggle("on", showingBefore);
+  showingBefore && !img.complete ? img.decode().then(reveal, reveal) : reveal();
+}
+$("before").addEventListener("click", () => { setBefore(true); if (!$("grid").hidden) renderGrid(); });
+$("now").addEventListener("click", () => { setBefore(false); if (!$("grid").hidden) renderGrid(); });
+
+const pathname = path => new URL(path, location.href).pathname;
+function load(path) { frame.dataset.want = pathname(path); frame.src = path; }
+function show(i) {
+  if (i < 0 || i >= pages.length) return;
+  current = i; const p = pages[i];
+  setBefore(wantBefore);
+  load(p.path);
+  $("title").textContent = labelOf(p);
+  $("open").textContent = shown(p); $("open").href = p.path;
+  location.hash = encodeURIComponent(key(p));
+  renderList(); renderSide();
+  document.querySelector(".item.current")?.scrollIntoView({ block: "nearest" });
+}
+
+function step(delta) {
+  const seq = order(); let at = seq.indexOf(current);
+  do { at += delta; } while (seq[at] !== undefined && !visible(pages[seq[at]]));
+  if (seq[at] !== undefined) show(seq[at]);
+}
+
+const isLogin = (doc, landed, wanted) => Boolean(doc.querySelector("input[type=password]")) && landed !== wanted;
+frame.addEventListener("load", () => {
+  let doc; try { doc = frame.contentDocument; } catch (e) { return; }
+  if (!doc || !frame.contentWindow.location.host) return;
+  const landed = frame.contentWindow.location.pathname;
+  const path = landed + frame.contentWindow.location.search;
+  $("open").textContent = path; $("open").href = path;
+  doc.addEventListener("keydown", onKey);
+  if (isLogin(doc, landed, frame.dataset.want)) {
+    if (frame.dataset.autologin) {
+      delete frame.dataset.autologin;
+      const secret = doc.querySelector("input[type=password]"), form = secret.form;
+      const user = form.querySelector((account.login_selectors || {}).user || "input[type=email], input[name*=email], input[name*=user], input[name*=login], input[type=text]");
+      if (user) user.value = account.email;
+      secret.value = account.password;
+      form.requestSubmit();
+    } else { needLogin(); }
+  } else if (waitingLogin) {
+    waitingLogin = false;
+    $("banner").classList.remove("show");
+    checkAll().then(() => show(Math.max(current, 0)));
+  }
+});
+
+function needLogin() {
+  waitingLogin = true;
+  $("banner-text").textContent = account.password ? T.noSession : T.manualLogin;
+  $("login").hidden = !account.password;
+  $("banner").classList.add("show");
+  if (!frame.getAttribute("src")) load(pages[0].path);
+}
+$("login").onclick = () => { frame.dataset.autologin = "1"; load(pages[0].path); };
+
+async function check(p) {
+  try {
+    const r = await fetch(p.path, { credentials: "same-origin", headers: { Accept: "text/html" } });
+    const html = await r.text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const landed = new URL(r.url).pathname;
+    const wanted = pathname(p.path);
+    if (isLogin(doc, landed, wanted)) return { login: true };
+    const heading = (R.titleSelectors || ["main h1", "h1", "main h2"]).map(s => doc.querySelector(s)).find(e => e && e.textContent.trim());
+    if (heading && r.ok) p.title = heading.textContent.trim().replace(/\s+/g, " ").slice(0, 60);
+    p.auto = [...doc.querySelectorAll("select")].filter(s => s.options.length > 30)
+      .map(s => ({ sev: "medium", text: T.bigSelect(s.options.length, s.name || s.id) }));
+    const policy = (r.headers.get("content-security-policy") || "").match(/frame-ancestors([^;]*)/i);
+    if (/deny/i.test(r.headers.get("x-frame-options") || "") || (policy && /'none'/.test(policy[1]))) return { level: "bad", text: T.blocked };
+    if (p.missing) return { level: "warn", text: T.missing(p.missing) };
+    if (!r.ok) return { level: "bad", text: T.error(r.status) };
+    if (landed !== wanted) return { level: "warn", text: T.redirects(landed) };
+    return { level: "ok", text: T.ok };
+  } catch (e) { return { level: "bad", text: T.down(e.message) }; }
+}
+
+async function checkAll() {
+  const first = await check(pages[0]);
+  if (first.login) { needLogin(); return; }
+  pages[0].health = first;
+  const queue = pages.slice(1);
+  await Promise.all(Array.from({ length: 6 }, async () => { for (let p = queue.shift(); p; p = queue.shift()) { p.health = await check(p); renderList(); } }));
+  renderList(); if (current >= 0) { renderSide(); $("title").textContent = labelOf(pages[current]); }
+}
+
+function onKey(e) {
+  if (!e.altKey) return;
+  if (e.key === "ArrowDown") { e.preventDefault(); step(1); }
+  if (e.key === "ArrowUp") { e.preventDefault(); step(-1); }
+  if (e.key.toLowerCase() === "a") { e.preventDefault(); setBefore(!wantBefore); if (!$("grid").hidden) renderGrid(); }
+  if (e.key.toLowerCase() === "g") { e.preventDefault(); setGrid($("grid").hidden); }
+}
+document.addEventListener("keydown", onKey);
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+$("reload").onclick = () => frame.contentWindow.location.reload();
+$("toggle-side").onclick = () => document.body.classList.toggle("no-side");
+$("filter").oninput = () => { renderList(); if (!$("grid").hidden) renderGrid(); };
+function fit() {
+  const stage = $("stage"), desktop = !stage.classList.contains("w768") && !stage.classList.contains("w390");
+  const width = R.captureWidth || 1440, scale = Math.min(1, stage.clientWidth / width);
+  stage.classList.toggle("fit", desktop);
+  frame.style.cssText = desktop ? `width:${width}px;height:${stage.clientHeight / scale}px;transform:scale(${scale});left:${(stage.clientWidth - width * scale) / 2}px` : "";
+  $("before-img").style.width = desktop ? `${width * scale}px` : "";
+}
+document.querySelectorAll("[data-w]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-w]").forEach(x => x.classList.toggle("on", x === b));
+  $("stage").className = "stage " + b.dataset.w;
+  fit();
+});
+function renderGrid() {
+  const grid = $("grid"); grid.innerHTML = "";
+  const width = R.captureWidth || 1440;
+  order().filter(i => visible(pages[i])).forEach(i => {
+    const p = pages[i], tile = document.createElement("button"), shot = document.createElement("span"), cap = document.createElement("span");
+    tile.className = "tile" + (i === current ? " current" : ""); shot.className = "shot"; cap.className = "cap"; cap.textContent = labelOf(p);
+    const src = wantBefore && beforeOf(p);
+    if (src) { const img = document.createElement("img"); img.loading = "lazy"; img.src = src; img.alt = ""; shot.append(img); }
+    else if (!wantBefore) { const f = document.createElement("iframe"); f.loading = "lazy"; f.tabIndex = -1; f.title = labelOf(p); f.src = p.path; f.style.width = width + "px"; f.style.height = width * 0.625 + "px"; shot.append(f); }
+    tile.append(shot, cap); tile.onclick = () => { setGrid(false); show(i); };
+    grid.append(tile);
+  });
+  requestAnimationFrame(() => grid.querySelectorAll(".shot").forEach(shot => { shot.style.height = shot.clientWidth * 0.625 + "px"; const f = shot.querySelector("iframe"); if (f) f.style.transform = `scale(${shot.clientWidth / width})`; }));
+}
+function setGrid(on) {
+  $("grid").hidden = !on; $("grid-toggle").classList.toggle("on", on);
+  if (on) renderGrid(); else $("grid").innerHTML = "";
+}
+$("grid-toggle").onclick = () => setGrid($("grid").hidden);
+new ResizeObserver(fit).observe($("stage"));
+fit();
+$("note").oninput = () => { const p = pages[current]; if (!p) return; state(p).note = $("note").value.trim() ? $("note").value : ""; save(); renderList(); };
+$("seen").onclick = () => { const p = pages[current]; if (!p) return; state(p).seen = !state(p).seen; save(); renderList(); renderSide(); };
+$("copy").onclick = async () => {
+  const lines = exported().pages.flatMap(e => [...(e.note ? [`- ${e.path} (${e.page}): ${e.note.replace(/\n+/g, " / ")}`] : []), ...e.rejected_findings.map(text => `- ${e.path} (${e.page}): ${T.dont}: ${text}`)]);
+  if (!lines.length) { $("copied").textContent = T.noNotes; return; }
+  await navigator.clipboard.writeText(`${T.notesHeader(R.branch, sub)}\n${lines.join("\n")}`);
+  $("copied").textContent = T.copied(lines.length);
+};
+
+async function loadDisk() {
+  if (!R.stateUrl) return;
+  try { const d = await (await fetch(R.stateUrl)).json(); store = { ...(d["store:" + sub] || {}), ...store }; if (Object.keys(store).length) save(); } catch (e) {}
+}
+renderChips(); renderList();
+loadDisk().then(renderList).then(checkAll).then(() => {
+  const wanted = decodeURIComponent(location.hash.slice(1));
+  const i = pages.findIndex(p => key(p) === wanted);
+  if (!$("banner").classList.contains("show")) show(i >= 0 ? i : 0);
+});
+</script>
+</body>
+</html>

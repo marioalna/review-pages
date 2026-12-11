@@ -1,0 +1,21 @@
+{
+  "base_ref": "main",
+  "start": "python3 -m http.server 8000",
+  "health_url": "http://localhost:8000/",
+  "serve_dir": "_review",
+  "serve_path": "_review/index.html",
+  "work_dir": ".review",
+  "state_port": 4177,
+  "pages_command": "python3 .claude/review-pages/list-pages.py",
+  "judge": "taste",
+  "decisions_file": "docs/design-decisions.md",
+  "sites": [
+    {
+      "key": "local",
+      "url": "http://localhost:8000"
+    }
+  ],
+  "notes": [
+    "Every changed .html file is a page; its address is its path."
+  ]
+}

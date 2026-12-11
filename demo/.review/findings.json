@@ -1,0 +1,33 @@
+{
+  "findings": {
+    "invoices": [
+      { "sev": "medium", "text": "The list shows every invoice on one page. With 2,000 invoices it needs pages of 50, like Customers.", "where": "invoices.html:14" }
+    ],
+    "new-invoice": [
+      { "sev": "low", "text": "The amount is typed as free text. A wrong format is only caught after saving.", "where": "new-invoice.html:14" }
+    ],
+    "invoice": [
+      { "sev": "high", "text": "\"Delete invoice\" acts at once. Ask for confirmation, as the row menu in Invoices should too.", "where": "invoice.html:14" },
+      { "sev": "medium", "text": "\"Mark as paid\" uses the green of Save. Green is for saving a form; make this the page's main button instead.", "where": "invoice.html:14" }
+    ],
+    "overview": [
+      { "sev": "low", "text": "The recent invoices table has no link to the full list.", "where": "index.html:14" }
+    ]
+  },
+  "done": {
+    "invoices": [
+      { "text": "\"New invoice\" is a button in the header that opens its own page. The form that sat on top of the list is gone.", "round": 1 },
+      { "text": "Row actions moved from three loose links into a menu.", "round": 1 },
+      { "text": "Search field added above the list.", "round": 2 }
+    ],
+    "new-invoice": [
+      { "text": "The customer is found by typing, instead of a dropdown with all 180 customers.", "round": 1 },
+      { "text": "Fields are laid out two by two, and the save button sits on the right with Cancel on the left.", "round": 1 },
+      { "text": "The button says what it does: \"Create invoice\".", "round": 2 }
+    ],
+    "customers": [
+      { "text": "New page: it did not exist when the review started.", "round": 1 }
+    ]
+  },
+  "focus": ["invoices", "new-invoice"]
+}

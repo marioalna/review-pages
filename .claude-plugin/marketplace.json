@@ -1,0 +1,14 @@
+{
+  "name": "marioalna",
+  "owner": {
+    "name": "Mario Alvarez Navarro"
+  },
+  "description": "Skills by Mario Alvarez Navarro.",
+  "plugins": [
+    {
+      "name": "review-pages",
+      "source": "./",
+      "description": "A local review board with every page a branch changed, live inside your running app, next to the agent's audit of each one."
+    }
+  ]
+}

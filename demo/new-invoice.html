@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New invoice · Harbor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="side" aria-label="Main"><div class="logo"><span></span>Harbor</div><a href="index.html">Overview</a><a href="invoices.html" aria-current="page">Invoices</a><a href="customers.html">Customers</a></nav>
+<main>
+<div class="crumb"><a href="invoices.html">Invoices</a> / New</div><div class="head"><h1>New invoice</h1></div><div class="card"><form class="sheet"><div class="wide"><label for="customer">Customer</label><input id="customer" name="customer" list="customers" placeholder="Type a name to search"><datalist id="customers"><option value="Almeida Architects"><option value="Almeida Bakery"><option value="Almeida Cycles"><option value="Almeida Dental"><option value="Almeida Farms"><option value="Almeida Logistics"><option value="Almeida Press"><option value="Almeida Studio"><option value="Almeida Works"><option value="Becker Architects"><option value="Becker Bakery"><option value="Becker Dental"></datalist><p class="hint">Searches all 180 customers as you type.</p></div><div class="fields"><div><label for="date">Invoice date</label><input id="date" type="date" value="2026-12-01"></div><div><label for="due">Due date</label><input id="due" type="date" value="2026-12-31"></div><div><label for="concept">Concept</label><input id="concept" value="Website maintenance, December"></div><div><label for="amount">Amount</label><input id="amount" value="1,250.00"></div></div><div class="foot"><a class="btn" href="invoices.html">Cancel</a><button class="btn save" type="button">Create invoice</button></div></form></div>
+</main>
+</body>
+</html>

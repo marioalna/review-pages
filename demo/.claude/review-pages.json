@@ -1,0 +1,13 @@
+{
+  "base_ref": "main",
+  "start": "python3 -m http.server 8000",
+  "health_url": "http://localhost:8000/",
+  "serve_dir": "_review",
+  "serve_path": "_review/index.html",
+  "work_dir": ".review",
+  "state_port": 0,
+  "capture_width": 1200,
+  "judge": "rules",
+  "sites": [{ "key": "demo", "url": "http://localhost:8000" }],
+  "notes": ["A made-up invoicing app used to show the board. Every .html file is a page."]
+}

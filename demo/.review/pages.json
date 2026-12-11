@@ -1,0 +1,16 @@
+{
+  "branch": "invoices-redesign",
+  "base": "main",
+  "sites": {
+    "localhost:8000": {
+      "key": "demo",
+      "pages": [
+        { "key": "invoices", "group": "invoices", "label": "Invoices", "path": "../invoices.html" },
+        { "key": "new-invoice", "group": "invoices", "label": "New invoice", "path": "../new-invoice.html" },
+        { "key": "invoice", "group": "invoices", "label": "Invoice", "path": "../invoice.html" },
+        { "key": "customers", "group": "customers", "label": "Customers", "path": "../customers.html" },
+        { "key": "overview", "group": "overview", "label": "Overview", "path": "../index.html" }
+      ]
+    }
+  }
+}

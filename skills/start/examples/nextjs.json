@@ -1,0 +1,28 @@
+{
+  "base_ref": "origin/main",
+  "start": "npm run dev",
+  "health_url": "http://localhost:3000/",
+  "serve_dir": "public/_review",
+  "serve_path": "_review/index.html",
+  "work_dir": ".review",
+  "state_port": 4177,
+  "judge": "taste",
+  "decisions_file": "docs/design-decisions.md",
+  "sites": [
+    {
+      "key": "local",
+      "url": "http://localhost:3000",
+      "login": {
+        "email": "demo@example.com",
+        "password": "seed-password"
+      },
+      "sample_ids": {
+        "/invoices/[id]:id": 7
+      }
+    }
+  ],
+  "notes": [
+    "Seed data with npm run db:seed."
+  ],
+  "pages_command": "node .claude/review-pages/list-pages.mjs"
+}
